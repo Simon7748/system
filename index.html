@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>sysmon-lite — GitHub</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #238636;
+    --accent-hover: #2ea043;
+    --blue: #58a6ff;
+    --tag-bg: #1f6feb33;
+    --tag-color: #58a6ff;
+    --yellow: #e3b341;
+    --orange: #f0883e;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* TOP NAV */
+  nav {
+    background: #010409;
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  nav .logo { display: flex; align-items: center; gap: 8px; }
+  nav .logo svg { fill: var(--text); width: 28px; height: 28px; }
+  nav .breadcrumb { font-size: 16px; color: var(--muted); }
+  nav .breadcrumb a { color: var(--blue); text-decoration: none; font-weight: 600; }
+  nav .breadcrumb a:hover { text-decoration: underline; }
+  nav .nav-links { margin-left: auto; display: flex; gap: 16px; }
+  nav .nav-links a { color: var(--muted); text-decoration: none; font-size: 13px; }
+  nav .nav-links a:hover { color: var(--text); }
+
+  .container { max-width: 1200px; margin: 0 auto; padding: 24px; }
+
+  /* REPO HEADER */
+  .repo-header { border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 0; }
+  .repo-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .repo-title h1 { font-size: 20px; font-weight: 600; }
+  .repo-title h1 a { color: var(--blue); text-decoration: none; }
+  .repo-title h1 a:hover { text-decoration: underline; }
+  .badge { background: transparent; border: 1px solid var(--border); color: var(--muted); border-radius: 2em; padding: 2px 10px; font-size: 12px; }
+  .badge.public { color: var(--muted); }
+
+  .repo-desc { color: var(--muted); margin-bottom: 12px; font-size: 14px; }
+
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tag { background: var(--tag-bg); color: var(--tag-color); border-radius: 2em; padding: 2px 10px; font-size: 12px; cursor: pointer; transition: background 0.2s; }
+  .tag:hover { background: #1f6feb55; }
+
+  .repo-stats { display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; cursor: pointer; }
+  .stat:hover { color: var(--blue); }
+  .stat svg { width: 16px; height: 16px; fill: currentColor; }
+  .stat span.count { font-weight: 600; color: var(--text); }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 0; overflow-x: auto; }
+  .tab { padding: 10px 16px; font-size: 14px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; display: flex; align-items: center; gap: 6px; transition: color 0.2s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--orange); }
+  .tab-count { background: var(--border); border-radius: 2em; padding: 0 6px; font-size: 11px; color: var(--muted); }
+
+  /* MAIN LAYOUT */
+  .layout { display: grid; grid-template-columns: 1fr 296px; gap: 24px; margin-top: 24px; }
+  @media (max-width: 768px) { .layout { grid-template-columns: 1fr; } }
+
+  /* FILE TREE */
+  .file-section { }
+  .branch-bar { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--border); border-radius: 6px 6px 0 0; padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+  .branch-select { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .branch-select svg { width: 14px; height: 14px; fill: var(--muted); }
+  .branch-meta { color: var(--muted); font-size: 13px; }
+  .branch-meta strong { color: var(--text); }
+
+  .file-table { border: 1px solid var(--border); border-top: none; border-radius: 0 0 6px 6px; overflow: hidden; }
+  .file-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--border); transition: background 0.15s; cursor: pointer; gap: 8px; }
+  .file-row:last-child { border-bottom: none; }
+  .file-row:hover { background: var(--surface); }
+  .file-name { display: flex; align-items: center; gap: 8px; color: var(--blue); font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+  .file-name svg { fill: var(--muted); width: 16px; height: 16px; flex-shrink: 0; }
+  .file-msg { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-date { color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+  /* README */
+  .readme { border: 1px solid var(--border); border-radius: 6px; margin-top: 16px; overflow: hidden; }
+  .readme-header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 16px; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .readme-header svg { fill: var(--muted); width: 16px; height: 16px; }
+  .readme-body { padding: 24px 32px; font-size: 14px; line-height: 1.8; }
+  .readme-body h1 { font-size: 26px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 16px; }
+  .readme-body h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 4px; margin: 24px 0 12px; }
+  .readme-body h3 { font-size: 15px; margin: 16px 0 8px; }
+  .readme-body p { margin-bottom: 12px; color: #cdd9e5; }
+  .readme-body ul, .readme-body ol { padding-left: 24px; margin-bottom: 12px; color: #cdd9e5; }
+  .readme-body li { margin-bottom: 4px; }
+  .readme-body code { background: #343942; color: var(--orange); padding: 2px 6px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .readme-body pre { background: #161b22; border: 1px solid var(--border); border-radius: 6px; padding: 16px; overflow-x: auto; margin: 12px 0; }
+  .readme-body pre code { background: none; color: #a5d6ff; padding: 0; font-size: 13px; line-height: 1.6; }
+  .readme-body .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .readme-body img.badge-img { height: 20px; border-radius: 4px; }
+  .shield { display: inline-flex; align-items: center; background: #343942; border-radius: 4px; overflow: hidden; font-size: 11px; font-family: 'JetBrains Mono', monospace; height: 20px; }
+  .shield .sl { background: #555; padding: 0 6px; height: 100%; display: flex; align-items: center; color: #eee; }
+  .shield .sr { padding: 0 6px; height: 100%; display: flex; align-items: center; color: #fff; }
+  .shield.green .sr { background: #238636; }
+  .shield.blue .sr { background: #0078d4; }
+  .shield.yellow .sr { background: #9e6a03; }
+
+  /* SIDEBAR */
+  .sidebar { }
+  .sidebar-section { border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+  .sidebar-section h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 12px; }
+  .about-desc { font-size: 14px; color: #cdd9e5; margin-bottom: 12px; }
+  .about-link { display: flex; align-items: center; gap: 8px; color: var(--blue); text-decoration: none; font-size: 14px; margin-bottom: 8px; }
+  .about-link svg { fill: var(--muted); width: 16px; height: 16px; }
+  .about-link:hover { text-decoration: underline; }
+
+  .lang-bar { display: flex; border-radius: 4px; overflow: hidden; height: 8px; margin-bottom: 12px; }
+  .lang-seg { height: 100%; transition: opacity 0.2s; cursor: pointer; }
+  .lang-seg:hover { opacity: 0.8; }
+  .lang-list { display: flex; flex-direction: column; gap: 6px; }
+  .lang-item { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .lang-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .lang-name { font-weight: 600; }
+  .lang-pct { color: var(--muted); margin-left: auto; }
+
+  .contrib-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .contrib-cell { width: 100%; aspect-ratio: 1; border-radius: 2px; }
+
+  .release-tag { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .release-tag:last-child { border-bottom: none; }
+  .release-tag .ver { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--blue); }
+  .release-tag .label { font-size: 11px; background: var(--accent); color: #fff; border-radius: 2em; padding: 1px 7px; }
+  .release-tag .date { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  footer { border-top: 1px solid var(--border); padding: 24px; text-align: center; color: var(--muted); font-size: 12px; margin-top: 40px; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--blue); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+      0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13
+      -.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66
+      .07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15
+      -.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27
+      .68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12
+      .51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48
+      0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+    </svg>
+  </div>
+  <div class="breadcrumb">
+    <a href="#">danielokoye</a> / <a href="#">sysmon-lite</a>
+  </div>
+  <div class="nav-links">
+    <a href="#">Sign in</a>
+    <a href="#">Sign up</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- REPO HEADER -->
+  <div class="repo-header">
+    <div class="repo-title">
+      <h1><a href="#">sysmon-lite</a></h1>
+      <span class="badge public">Public</span>
+    </div>
+    <p class="repo-desc">A lightweight C/C++ system resource monitoring daemon for Linux — CPU, memory, disk I/O, and process tracking with a low-overhead design.</p>
+    <div class="tags">
+      <span class="tag">c</span>
+      <span class="tag">cpp</span>
+      <span class="tag">linux</span>
+      <span class="tag">sysadmin</span>
+      <span class="tag">monitoring</span>
+      <span class="tag">daemon</span>
+      <span class="tag">procfs</span>
+    </div>
+    <div class="repo-stats">
+      <span class="stat">
+        <svg viewBox="0 0 16 16"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>
+        <span class="count">47</span> Stars
+      </span>
+      <span class="stat">
+        <svg viewBox="0 0 16 16"><path d="M5 5.372v.878c0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75v-.878a2.25 2.25 0 1 1 1.5 0v.878a2.25 2.25 0 0 1-2.25 2.25h-1.5v2.128a2.251 2.251 0 1 1-1.5 0V8.5h-1.5A2.25 2.25 0 0 1 3.5 6.25v-.878a2.25 2.25 0 1 1 1.5 0ZM5 3.25a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Zm6.75.75a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Zm-3 8.75a.75.75 0 1 0-1.5 0 .75.75 0 0 0 1.5 0Z"/></svg>
+        <span class="count">12</span> Forks
+      </span>
+      <span class="stat">
+        <svg viewBox="0 0 16 16"><path d="M8 2c1.981 0 3.671.992 4.933 2.078 1.27 1.091 2.187 2.345 2.637 3.023a1.62 1.62 0 0 1 0 1.798c-.45.678-1.367 1.932-2.637 3.023C11.671 13.008 9.981 14 8 14c-1.981 0-3.671-.992-4.933-2.078C1.797 10.83.88 9.576.43 8.898a1.62 1.62 0 0 1 0-1.798c.45-.677 1.367-1.931 2.637-3.022C4.33 2.992 6.019 2 8 2ZM1.679 7.932a.12.12 0 0 0 0 .136c.411.622 1.241 1.75 2.366 2.717C5.176 11.758 6.527 12.5 8 12.5c1.473 0 2.825-.742 3.955-1.715 1.124-.967 1.954-2.096 2.366-2.717a.12.12 0 0 0 0-.136c-.412-.621-1.242-1.75-2.366-2.717C10.825 4.242 9.473 3.5 8 3.5c-1.473 0-2.824.742-3.955 1.715-1.124.967-1.954 2.096-2.366 2.717ZM8 10a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 10Z"/></svg>
+        <span class="count">203</span> Watching
+      </span>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <div class="tab active">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 8.75 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"/></svg>
+      Code
+    </div>
+    <div class="tab">Issues <span class="tab-count">3</span></div>
+    <div class="tab">Pull requests <span class="tab-count">1</span></div>
+    <div class="tab">Actions</div>
+    <div class="tab">Wiki</div>
+    <div class="tab">Security</div>
+    <div class="tab">Insights</div>
+  </div>
+
+  <!-- LAYOUT -->
+  <div class="layout">
+
+    <!-- LEFT: FILE TREE + README -->
+    <div class="file-section">
+
+      <div class="branch-bar">
+        <div class="branch-select">
+          <svg viewBox="0 0 16 16"><path d="M9.5 3.25a2.25 2.25 0 1 1 3 2.122V6A2.5 2.5 0 0 1 10 8.5H6a1 1 0 0 0-1 1v1.128a2.251 2.251 0 1 1-1.5 0V5.372a2.25 2.25 0 1 1 1.5 0v1.836A2.493 2.493 0 0 1 6 7h4a1 1 0 0 0 1-1v-.628A2.25 2.25 0 0 1 9.5 3.25Z"/></svg>
+          main
+          <svg viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M4.427 7.427l3.396 3.396a.25.25 0 0 0 .354 0l3.396-3.396A.25.25 0 0 0 11.396 7H4.604a.25.25 0 0 0-.177.427Z"/></svg>
+        </div>
+        <div class="branch-meta"><strong>62</strong> commits &nbsp;·&nbsp; <strong>3</strong> branches &nbsp;·&nbsp; <strong>2</strong> tags</div>
+      </div>
+
+      <div class="file-table">
+        <!-- Folders -->
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z" fill="#54aeff"/></svg>
+            src
+          </div>
+          <div class="file-msg">core daemon and module sources</div>
+          <div class="file-date">3 weeks ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z" fill="#54aeff"/></svg>
+            include
+          </div>
+          <div class="file-msg">public headers and struct definitions</div>
+          <div class="file-date">3 weeks ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z" fill="#54aeff"/></svg>
+            scripts
+          </div>
+          <div class="file-msg">install and helper shell scripts</div>
+          <div class="file-date">1 month ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M1.75 1A1.75 1.75 0 0 0 0 2.75v10.5C0 14.216.784 15 1.75 15h12.5A1.75 1.75 0 0 0 16 13.25v-8.5A1.75 1.75 0 0 0 14.25 3H7.5a.25.25 0 0 1-.2-.1l-.9-1.2C6.07 1.26 5.55 1 5 1H1.75Z" fill="#54aeff"/></svg>
+            tests
+          </div>
+          <div class="file-msg">unit tests for proc reader and alert logic</div>
+          <div class="file-date">2 weeks ago</div>
+        </div>
+        <!-- Files -->
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Z" fill="var(--muted)"/></svg>
+            .gitignore
+          </div>
+          <div class="file-msg">ignore build artifacts and logs</div>
+          <div class="file-date">1 month ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Z" fill="var(--muted)"/></svg>
+            CMakeLists.txt
+          </div>
+          <div class="file-msg">cmake build config with optional ncurses UI</div>
+          <div class="file-date">3 weeks ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Z" fill="var(--muted)"/></svg>
+            LICENSE
+          </div>
+          <div class="file-msg">MIT License</div>
+          <div class="file-date">1 month ago</div>
+        </div>
+        <div class="file-row">
+          <div class="file-name">
+            <svg viewBox="0 0 16 16"><path d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Z" fill="var(--muted)"/></svg>
+            README.md
+          </div>
+          <div class="file-msg">docs: add threshold config section</div>
+          <div class="file-date">2 weeks ago</div>
+        </div>
+      </div>
+
+      <!-- README -->
+      <div class="readme">
+        <div class="readme-header">
+          <svg viewBox="0 0 16 16"><path d="M0 1.75A.75.75 0 0 1 .75 1h4.253c1.227 0 2.317.59 3 1.501A3.743 3.743 0 0 1 11.006 1h4.245a.75.75 0 0 1 .75.75v10.5a.75.75 0 0 1-.75.75h-4.507a2.25 2.25 0 0 0-1.591.659l-.622.621a.75.75 0 0 1-1.06 0l-.622-.621A2.25 2.25 0 0 0 5.258 13H.75a.75.75 0 0 1-.75-.75Zm7.251 10.324.004-5.073-.002-2.253A2.25 2.25 0 0 0 5.003 2.5H1.5v9h3.757a3.75 3.75 0 0 1 1.994.574ZM8.755 4.75l-.004 7.322a3.752 3.752 0 0 1 1.992-.572H14.5v-9h-3.495a2.25 2.25 0 0 0-2.25 2.25Z"/></svg>
+          README.md
+        </div>
+        <div class="readme-body">
+          <h1>🖥️ sysmon-lite</h1>
+          <div class="badge-row">
+            <span class="shield green"><span class="sl">build</span><span class="sr">passing</span></span>
+            <span class="shield blue"><span class="sl">language</span><span class="sr">C/C++17</span></span>
+            <span class="shield yellow"><span class="sl">license</span><span class="sr">MIT</span></span>
+            <span class="shield" style="--c:#6e40c9"><span class="sl">platform</span><span class="sr" style="background:#6e40c9">Linux</span></span>
+          </div>
+
+          <p><strong>sysmon-lite</strong> is a minimal, low-overhead system monitoring daemon written in C/C++. Originally built out of frustration with heavyweight monitoring tools during day-to-day IT infrastructure management, it reads directly from <code>/proc</code> and <code>/sys</code> to report CPU usage, memory pressure, disk I/O, and runaway processes — with near-zero system overhead.</p>
+
+          <h2>Features</h2>
+          <ul>
+            <li>Real-time CPU, memory, and disk I/O sampling via <code>/proc/stat</code> and <code>/proc/meminfo</code></li>
+            <li>Configurable alert thresholds with syslog integration</li>
+            <li>Process watchdog — kills or restarts processes exceeding CPU/memory limits</li>
+            <li>Optional ncurses live dashboard (compile-time flag)</li>
+            <li>Runs as a <code>systemd</code> service with minimal privilege requirements</li>
+            <li>JSON output mode for integration with external dashboards</li>
+          </ul>
+
+          <h2>Quick Start</h2>
+          <pre><code># Clone and build
+git clone https://github.com/danielokoye/sysmon-lite.git
+cd sysmon-lite
+mkdir build && cd build
+cmake .. -DENABLE_NCURSES=ON
+make -j$(nproc)
+
+# Run as daemon
+sudo ./sysmon-lite --config ../config/default.conf --daemonize</code></pre>
+
+          <h2>Configuration</h2>
+          <p>Edit <code>config/default.conf</code> to set thresholds:</p>
+          <pre><code>[thresholds]
+cpu_warn   = 80      # % — log warning
+cpu_kill   = 95      # % — trigger watchdog
+mem_warn   = 75      # % of total RAM
+disk_io    = 200     # MB/s sustained
+
+[watchdog]
+enabled    = true
+action     = restart  # restart | kill | alert-only
+grace_sec  = 5</code></pre>
+
+          <h2>Why C/C++?</h2>
+          <p>Python-based monitoring agents were adding 1–3% CPU overhead on low-resource VMs in the lab environment. This tool was written to have a statically-linkable binary with under <strong>0.05% CPU overhead</strong> at 1-second polling intervals, making it suitable for embedded Linux systems and resource-constrained servers.</p>
+
+          <h2>Background</h2>
+          <p>Developed while working as an IT Administrator managing a mixed fleet of Linux servers. Needed a fast, scriptable way to watch for runaway processes and memory leaks without deploying full observability stacks. Over time it grew to include disk I/O tracking and a watchdog module.</p>
+
+          <h2>Project Structure</h2>
+          <pre><code>sysmon-lite/
+├── src/
+│   ├── main.cpp          # daemon entry, signal handling
+│   ├── cpu_reader.c      # /proc/stat parser
+│   ├── mem_reader.c      # /proc/meminfo parser
+│   ├── disk_reader.c     # /sys/block/*/stat reader
+│   ├── proc_watchdog.cpp # process monitor & action handler
+│   └── output.cpp        # JSON / ncurses / syslog output
+├── include/
+│   ├── sysmon.h
+│   └── config.h
+├── tests/
+│   ├── test_cpu.cpp
+│   └── test_mem.cpp
+├── CMakeLists.txt
+└── README.md</code></pre>
+
+          <h2>Contributing</h2>
+          <p>PRs welcome. Run <code>ctest</code> from the build directory before submitting. Issues and feature requests tracked in the GitHub Issues tab.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <h3>About</h3>
+        <p class="about-desc">Lightweight C/C++ system monitoring daemon — reads /proc and /sys directly with near-zero overhead.</p>
+        <a href="#" class="about-link">
+          <svg viewBox="0 0 16 16"><path d="M7.775 3.275a.75.75 0 0 0 1.06 1.06l1.25-1.25a2 2 0 1 1 2.83 2.83l-2.5 2.5a2 2 0 0 1-2.83 0 .75.75 0 0 0-1.06 1.06 3.5 3.5 0 0 0 4.95 0l2.5-2.5a3.5 3.5 0 0 0-4.95-4.95l-1.25 1.25Zm-4.69 9.64a2 2 0 0 1 0-2.83l2.5-2.5a2 2 0 0 1 2.83 0 .75.75 0 0 0 1.06-1.06 3.5 3.5 0 0 0-4.95 0l-2.5 2.5a3.5 3.5 0 0 0 4.95 4.95l1.25-1.25a.75.75 0 0 0-1.06-1.06l-1.25 1.25a2 2 0 0 1-2.83 0Z"/></svg>
+          No homepage set
+        </a>
+        <div class="tags" style="margin-top:8px">
+          <span class="tag">c</span><span class="tag">cpp</span><span class="tag">linux</span><span class="tag">monitoring</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Releases</h3>
+        <div class="release-tag">
+          <span class="ver">v1.2.0</span>
+          <span class="label">Latest</span>
+          <span class="date">Mar 2025</span>
+        </div>
+        <div class="release-tag">
+          <span class="ver">v1.1.3</span>
+          <span class="date">Jan 2025</span>
+        </div>
+        <div class="release-tag">
+          <span class="ver">v1.0.0</span>
+          <span class="date">Oct 2024</span>
+        </div>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>Languages</h3>
+        <div class="lang-bar">
+          <div class="lang-seg" style="width:62%; background:#f34b7d;"></div>
+          <div class="lang-seg" style="width:26%; background:#555555;"></div>
+          <div class="lang-seg" style="width:8%; background:#89e051;"></div>
+          <div class="lang-seg" style="width:4%; background:#384d54;"></div>
+        </div>
+        <div class="lang-list">
+          <div class="lang-item"><span class="lang-dot" style="background:#f34b7d"></span><span class="lang-name">C++</span><span class="lang-pct">62.1%</span></div>
+          <div class="lang-item"><span class="lang-dot" style="background:#555555"></span><span class="lang-name">C</span><span class="lang-pct">26.4%</span></div>
+          <div class="lang-item"><span class="lang-dot" style="background:#89e051"></span><span class="lang-name">Shell</span><span class="lang-pct">7.8%</span></div>
+          <div class="lang-item"><span class="lang-dot" style="background:#384d54"></span><span class="lang-name">CMake</span><span class="lang-pct">3.7%</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  <p>&copy; 2025 GitHub, Inc. &nbsp;·&nbsp; <a href="#">Terms</a> &nbsp;·&nbsp; <a href="#">Privacy</a> &nbsp;·&nbsp; <a href="#">Security</a> &nbsp;·&nbsp; <a href="#">Status</a></p>
+</footer>
+
+</body>
+</html>
